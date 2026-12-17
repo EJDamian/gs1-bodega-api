@@ -1,0 +1,7 @@
+Evaluacion_DevOps_Junior_GS1_v2.docx
+~$*.docx
+.env
+.env.*
+!.env.example
+node_modules/
+*.log

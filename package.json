@@ -1,0 +1,12 @@
+{
+  "name": "gs1-bodega-api",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "start": "node src/server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.0"
+  }
+}
