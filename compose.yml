@@ -7,7 +7,7 @@ services:
       DB_HOST: ${DB_HOST:-db}
       DB_PORT: ${DB_PORT:-5432}
       DB_NAME: ${DB_NAME:-bodega_gs1}
-      DB_USER: ${DB_USER:-gs1_user}
+      DB_USER: gs1_app
       DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
     depends_on:
       db:
@@ -24,12 +24,14 @@ services:
     image: postgres:17
     environment:
       POSTGRES_DB: ${DB_NAME:-bodega_gs1}
-      POSTGRES_USER: ${DB_USER:-gs1_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
+      POSTGRES_USER: ${DB_ADMIN_USER:-gs1_admin}
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?Define DB_ADMIN_PASSWORD en .env}
+      APP_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en .env}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./database/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./database/role.sql:/docker-entrypoint-initdb.d/03-role.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s

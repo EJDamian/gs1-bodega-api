@@ -55,14 +55,15 @@ En Linux, desde la raíz del proyecto como bodega, generar una contraseña local
 ```bash
 umask 077
 if [ ! -e .env ]; then
-  clave=$(openssl rand -hex 32) && sed "s/^DB_PASSWORD=$/DB_PASSWORD=$clave/" .env.example > .env
-  unset clave
+  admin=$(openssl rand -hex 32) && app=$(openssl rand -hex 32) &&
+    sed -e "s/^DB_ADMIN_PASSWORD=$/DB_ADMIN_PASSWORD=$admin/" -e "s/^DB_PASSWORD=$/DB_PASSWORD=$app/" .env.example > .env
+  unset admin app
 fi
 chmod 600 .env
-chmod 644 database/schema.sql database/seed.sql
+chmod 644 database/schema.sql database/seed.sql database/role.sql
 ```
 
-DB_HOST=db y DB_PORT=5432 apuntan al servicio interno. DB_NAME, DB_USER y DB_PASSWORD configuran tanto el cliente como la inicialización de PostgreSQL. Mantener .env fuera de Git. Cambiar la contraseña en el archivo después de inicializar el volumen requiere coordinar el cambio del rol en PostgreSQL.
+DB_HOST=db y DB_PORT=5432 apuntan al servicio interno. DB_NAME identifica la base. PostgreSQL usa DB_ADMIN_USER y DB_ADMIN_PASSWORD para la administración e inicializa gs1_app con DB_PASSWORD. Mantener .env fuera de Git. La rotación de claves exige actualizar el rol correspondiente en PostgreSQL y coordinar el cambio en .env.
 
 Desde la raíz, con permisos para operar Docker, ejecutar lo siguiente.
 
@@ -77,7 +78,24 @@ sudo docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c
 
 La red bodega permite resolver db por nombre. Solo api publica un puerto en la interfaz local del host, del 8080 al 3000. La API espera a que PostgreSQL acepte conexiones TCP. GET /health ejecuta SELECT 1 y devuelve HTTP 200 si hay conexión o 503 si falla.
 
-El volumen pgdata queda asociado al proyecto Compose y es independiente de gs1_pgdata. En el primer arranque con el volumen vacío se ejecutan schema.sql y seed.sql en ese orden. Se esperan cinco productos. Para detener y retirar contenedores conservando datos, usar `sudo docker compose down` sin -v y mantener el mismo nombre de proyecto al reiniciar.
+El volumen pgdata queda asociado al proyecto Compose y es independiente de gs1_pgdata. En el primer arranque con el volumen vacío se ejecutan schema.sql, seed.sql y role.sql en ese orden. Se esperan cinco productos. Para detener y retirar contenedores conservando datos, usar `sudo docker compose down` sin -v y mantener el mismo nombre de proyecto al reiniciar.
+
+### Migración del volumen anterior con un solo rol
+
+Solo para instalaciones previas que aún no tengan gs1_app. Conservar un respaldo y el mismo proyecto Compose. En .env renombrar DB_USER a DB_ADMIN_USER y DB_PASSWORD a DB_ADMIN_PASSWORD sin cambiar sus valores. Agregar DB_PASSWORD con una clave nueva y distinta. Conservar DB_NAME. Comprobar que no existan variables de sesión que sobrescriban el archivo.
+
+Desde PowerShell 7.2 o posterior, ejecutar cada paso y detenerse ante cualquier error. En Linux usar sudo para Docker cuando proceda.
+
+```powershell
+docker compose config -q
+docker compose up -d --wait db
+docker compose exec -T db sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/03-role.sql'
+docker compose up -d --wait api
+docker compose exec -T api printenv DB_USER
+Invoke-RestMethod http://127.0.0.1:8080/health
+```
+
+Se espera gs1_app y estado ok. El script de permisos se ejecuta en una transacción y falla si el rol ya existe. No repetir la migración en un volumen actualizado ni eliminar el volumen.
 
 ## 17. Diagnosticar ECONNREFUSED
 

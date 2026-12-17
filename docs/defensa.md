@@ -14,7 +14,7 @@ El proyecto se entrega en un repositorio local. El siguiente flujo describe cóm
 | --- | --- | --- |
 | Validación | Obtener el commit en un entorno limpio, revisar sintaxis, secretos y Compose | Sin errores ni secretos expuestos |
 | Construcción | Crear la imagen con npm ci y el archivo de bloqueo | Construcción reproducible |
-| Integración | Ejecutar tests/productos.ps1 con Docker, PowerShell 7 y credenciales efímeras | 34 respuestas correctas y baja confirmada en SQL |
+| Integración | Ejecutar tests/productos.ps1 con Docker, PowerShell 7.2 o posterior y credenciales efímeras | 34 respuestas correctas, baja confirmada y permisos verificados |
 | Entrega | Tras la revisión, etiquetar la imagen aprobada con el identificador del commit y registrar su digest | Artefacto identificable en un registro privado |
 | Despliegue | Probar en preproducción, comprobar /health y el listado, y exigir aprobación para producción | Conservar la imagen anterior para revertir si fallan las comprobaciones |
 
@@ -24,7 +24,7 @@ El pipeline está descrito para la defensa. No hay automatización externa ni de
 
 Usar .env solo en desarrollo y compartir .env.example con la contraseña vacía. Excluir secretos del contexto de construcción y evitar imprimir variables o valores resueltos por Compose. En CI, usar un gestor de secretos por entorno, credenciales temporales y permisos de lectura para las pruebas. Reservar la publicación y el despliegue a identidades autorizadas. Si se filtra una clave, revocarla, reemplazarla y comunicar el incidente.
 
-El usuario node ejecuta la API dentro del contenedor. En desarrollo, la API comparte el usuario de inicialización de PostgreSQL. Antes de producción habría que separar ese rol de administración y conceder al rol de la API solo lectura de categorías, lectura, inserción y actualización de productos y uso de las secuencias necesarias.
+El usuario node ejecuta la API dentro del contenedor. PostgreSQL reserva la administración para el rol que inicializa el volumen. La API utiliza gs1_app, que puede consultar ambas tablas, insertar productos y actualizar sus campos editables y el estado. Las columnas IDENTITY permiten generar identificadores sin otorgar permisos directos sobre las secuencias. La baja lógica no requiere DELETE.
 
 ## 19. Demostración y límites
 
@@ -34,7 +34,7 @@ El usuario node ejecuta la API dentro del contenedor. En desarrollo, la API comp
 4. Ejecutar `./tests/productos.ps1`. Mostrar el 409 ante un código duplicado, el 422 para una categoría ausente y el 204 de la baja. La última comprobación SQL confirma que la fila permanece con activo=false. Ver [resultados HTTP](pruebas-productos.md).
 5. Explicar el diagnóstico de [conectividad y persistencia](despliegue.md). El servicio db se resuelve en la red interna y el volumen conserva los datos al recrear los contenedores.
 
-Las pruebas cubren el entorno local con datos ficticios. No se probó un servidor Ubuntu independiente, carga sostenida ni recuperación desde respaldos. El servicio local carece de autenticación y autorización por usuario. Antes de exponerlo a terceros se requieren esos controles y la separación de roles descrita arriba.
+Las pruebas cubren el entorno local con datos ficticios. No se probó un servidor Ubuntu independiente, carga sostenida ni recuperación desde respaldos. El servicio local carece de autenticación y autorización por usuario. Antes de exponerlo a terceros se requieren esos controles.
 
 ### Cuándo escalar
 

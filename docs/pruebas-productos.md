@@ -1,14 +1,16 @@
 # Sección 6 · Pruebas de la API de productos
 
-Desde la raíz del proyecto, con PowerShell 7, Docker Compose y el archivo .env configurado, ejecutar:
+Desde la raíz del proyecto, con PowerShell 7.2 o posterior y Docker Compose, ejecutar:
 
 ```powershell
-./tests/productos.ps1
+pwsh -NoProfile -File ./tests/productos.ps1
 ```
 
 El script crea un proyecto Compose con nombre aleatorio y datos de prueba nuevos. Ejecuta solicitudes HTTP con fetch desde el contenedor api contra el puerto interno 3000. Imprime cada respuesta, verifica el contenido y consulta directamente PostgreSQL para comprobar la baja. Al terminar retira los recursos temporales, incluido su volumen.
 
-El archivo `tests/compose.test.yml` elimina la publicación de puertos solo para las pruebas. La API de desarrollo puede seguir usando el puerto 8080 durante la ejecución.
+El archivo `tests/compose.test.yml` elimina la publicación de puertos solo para las pruebas. La API de desarrollo puede seguir usando el puerto 8080 durante la ejecución. El script usa .env.example en lugar de .env, fija db:5432 y bodega_test, genera dos contraseñas temporales y restaura las variables al terminar.
+
+La prueba comprueba que gs1_test_admin sea dueño de la base y que gs1_app no tenga privilegios de superusuario, creación de bases ni creación de roles. PostgreSQL rechazó con SQLSTATE 42501 cinco operaciones del usuario de la API: borrar productos, modificar su identificador, insertar categorías, crear tablas en public y truncar producto.
 
 ## Evidencia de ejecución
 

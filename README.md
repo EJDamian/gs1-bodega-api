@@ -5,30 +5,31 @@ Servicio REST para registrar productos, consultar existencias, modificar datos y
 ## Requisitos
 
 - Docker Desktop con contenedores Linux o Docker Engine con Docker Compose v2.24.4 o posterior.
-- Git para obtener el proyecto y PowerShell 7 para los ejemplos y las pruebas automatizadas.
+- Git para obtener el proyecto y PowerShell 7.2 o posterior (`pwsh`) para los ejemplos y las pruebas automatizadas. Windows PowerShell 5.1 no es compatible.
 - Puerto local 8080 disponible para el servicio de desarrollo. Las pruebas funcionan aunque esté ocupado.
 
 Docker instala Node.js 24, Express 5 y el cliente pg a partir de los manifiestos del proyecto. PostgreSQL 17 se ejecuta en un segundo contenedor.
 
 ## Instalación y configuración
 
-Abrir la raíz del repositorio en PowerShell 7. En una copia nueva, generar una contraseña aleatoria local. El bloque conserva cualquier archivo .env existente.
+Abrir la raíz del repositorio en PowerShell 7.2 o posterior. Comprobar la versión con `$PSVersionTable.PSVersion`. En una copia nueva, generar dos contraseñas independientes. Si el volumen procede de la versión con un solo rol, seguir primero la [migración del volumen](docs/despliegue.md).
 
 ```powershell
 if (-not (Test-Path .env)) {
-    $clave = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-    (Get-Content .env.example) -replace '^DB_PASSWORD=$', "DB_PASSWORD=$clave" |
+    $admin = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+    $app = [Convert]::ToHexString([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+    (Get-Content .env.example) -replace '^DB_ADMIN_PASSWORD=$', "DB_ADMIN_PASSWORD=$admin" -replace '^DB_PASSWORD=$', "DB_PASSWORD=$app" |
         Set-Content -Encoding ascii .env
-    Remove-Variable clave
+    Remove-Variable admin, app
 }
 docker compose config -q
 docker compose up -d --build --wait
 docker compose ps
 ```
 
-La [plantilla](.env.example) define DB_HOST=db y DB_PORT=5432 para la red de Compose. DB_NAME y DB_USER identifican la base y el usuario. DB_PASSWORD es obligatoria. Conservar el mismo secreto mientras se reutiliza el volumen. Cambiar .env por sí solo no actualiza una contraseña ya inicializada en PostgreSQL.
+La [plantilla](.env.example) define DB_HOST=db, DB_PORT=5432 y DB_NAME=bodega_gs1. El servicio db inicializa el administrador con DB_ADMIN_USER y DB_ADMIN_PASSWORD. La API recibe únicamente las credenciales de gs1_app con DB_PASSWORD. Ambas claves son obligatorias y deben ser distintas. Cambiar .env por sí solo no actualiza las contraseñas de un volumen existente.
 
-En un volumen nuevo, PostgreSQL ejecuta [schema.sql](database/schema.sql) y [seed.sql](database/seed.sql) una vez. Se crean tres categorías y cinco productos, cuatro activos. El volumen pertenece al proyecto Compose y es independiente de cualquier PostgreSQL instalado en el host.
+En un volumen nuevo, PostgreSQL ejecuta [schema.sql](database/schema.sql), [seed.sql](database/seed.sql) y [role.sql](database/role.sql) una vez. Se crean tres categorías y cinco productos, cuatro activos. El volumen pertenece al proyecto Compose y es independiente de cualquier PostgreSQL instalado en el host.
 
 ## Probar la API
 
@@ -71,10 +72,10 @@ POST y PUT requieren los cuatro campos. Un cuerpo inválido devuelve 400, un pro
 ## Pruebas y operación
 
 ```powershell
-./tests/productos.ps1
+pwsh -NoProfile -File ./tests/productos.ps1
 ```
 
-El script crea un proyecto temporal sin puertos publicados. Comprueba 34 respuestas HTTP y consulta la fila desactivada en PostgreSQL. Al terminar elimina los recursos de prueba. Consultar la [evidencia detallada](docs/pruebas-productos.md).
+El script funciona sin .env. Crea un proyecto temporal sin puertos publicados con base bodega_test y claves efímeras. Comprueba 34 respuestas HTTP, los permisos del rol y la fila desactivada en PostgreSQL. Al terminar elimina los recursos de prueba. Consultar la [evidencia detallada](docs/pruebas-productos.md).
 
 Para revisar registros y detener el entorno de desarrollo conservando los datos, ejecutar los siguientes comandos.
 

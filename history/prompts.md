@@ -68,3 +68,11 @@ Te autorizo a avanzar exclusivamente a la sección 7 de la evaluación. Implemen
 ## Sección 8 · Solicitud del usuario
 
 Te autorizo a avanzar exclusivamente a la sección 8 de la evaluación. Implementa los requerimientos, actualiza history/prompts.md, realiza las verificaciones correspondientes y presenta un informe de cumplimiento.
+
+## Auditoría final · Solicitud del usuario
+
+Realiza una auditoría final del proyecto gs1-bodega-api contra las secciones 3 a 8 de la evaluación. Ejecuta las pruebas y presenta un informe de cumplimiento, errores y recomendaciones antes de publicarlo en GitHub.
+
+## Ajustes posteriores a la auditoría · Solicitud del usuario
+
+Te autorizo a separar los roles de PostgreSQL, reforzar el aislamiento de las pruebas y corregir los requisitos de PowerShell. Actualiza history/prompts.md, ejecuta las pruebas con Docker y presenta un informe sin publicar aún en GitHub.
